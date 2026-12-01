@@ -156,6 +156,26 @@ class PlanAds:
         if request.validate_only:
             if self.fail_validation:
                 raise ValueError("Invalid request")
+            for mutation in request.mutate_operations:
+                if (
+                    mutation._pb.WhichOneof("operation")
+                    != "campaign_criterion_operation"
+                ):
+                    continue
+                criterion = mutation.campaign_criterion_operation.create
+                constant = (
+                    criterion.location.geo_target_constant
+                    or criterion.language.language_constant
+                )
+                if (
+                    constant
+                    and criterion.resource_name
+                    and criterion.resource_name.rsplit("~", 1)[-1]
+                    != constant.rsplit("/", 1)[-1]
+                ):
+                    raise ValueError(
+                        "INCONSISTENT_FIELD_VALUES: fixed targeting criterion ID differs from its constant"
+                    )
             return SimpleNamespace(mutate_operation_responses=[])
         if self.fail_apply:
             raise TimeoutError()
@@ -303,6 +323,17 @@ class PlanAds:
                         name = f"customers/{C}/{paths[kind]}/{owner.rsplit('/',1)[1]}~{data['asset'].rsplit('/',1)[1]}~{data['field_type']}"
                     elif kind == "campaign_shared_set":
                         name = f"customers/{C}/campaignSharedSets/{data['campaign'].rsplit('/',1)[1]}~{data['shared_set'].rsplit('/',1)[1]}"
+                    elif kind in {"campaign_criterion", "ad_group_criterion"}:
+                        owner = data.get("campaign") or data["ad_group"]
+                        constant = data.get("location", {}).get(
+                            "geo_target_constant"
+                        ) or data.get("language", {}).get("language_constant")
+                        criterion_id = (
+                            constant.rsplit("/", 1)[1]
+                            if constant
+                            else str(self.next_id)
+                        )
+                        name = f"customers/{C}/{paths[kind]}/{owner.rsplit('/',1)[1]}~{criterion_id}"
                     else:
                         name = f"customers/{C}/{paths[kind]}/{self.next_id}"
                 data["resource_name"] = name
@@ -2042,3 +2073,18 @@ class PlansTest(unittest.TestCase):
                     "field_type": "CALLOUT",
                 },
             )
+
+    def test_targeting_constant_creation_lets_google_assign_fixed_criterion_ids(
+        self,
+    ):
+        p = self.preview(self.creation())
+        criteria = [
+            m.campaign_criterion_operation.create
+            for m in self.ads.calls[-1].mutate_operations
+            if m._pb.WhichOneof("operation") == "campaign_criterion_operation"
+        ]
+        self.assertEqual(len(criteria), 2)
+        self.assertTrue(
+            all(not criterion.resource_name for criterion in criteria)
+        )
+        self.assertEqual(self.apply(p)["status"], "applied")

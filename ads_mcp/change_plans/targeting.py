@@ -59,6 +59,7 @@ def criterion(b, camp, after):
         "create",
         resource,
         {"campaign": camp["resource_name"], **after},
+        named=False,
     )
 
 

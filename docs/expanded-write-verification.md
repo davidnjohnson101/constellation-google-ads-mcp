@@ -4,9 +4,9 @@ The approved design is implemented on the existing MCP service. Release promotio
 
 ## Verification
 
-- Full repository suite: 205 tests passed.
+- Full repository suite: 206 tests passed.
 - MCP protocol smoke tests: 2 passed, including the updated tool/schema snapshot.
-- Bulk behavior coverage: 56 tests using real Google Ads v25 protobufs with fake Ads and approval boundaries.
+- Bulk behavior coverage: 57 tests using real Google Ads v25 protobufs with fake Ads and approval boundaries.
 - Black: all 23 changed/new Python files clean; diff whitespace check clean.
 - Live read-only checks: all selected field sets for 21 resource kinds queried successfully in BMW of Morristown. These checked GAQL compatibility, not mutation acceptance.
 - Worker and fallback remain read only. Apply tools require a strict boolean approval defaulting to false. Negative additions now share the management permit and account lock.
@@ -42,3 +42,7 @@ Google contracts checked: [target overrides](https://developers.google.com/googl
 ## Release limits
 
 No live Google Ads mutation was performed. New entities that can serve ads start paused. Every future live change needs approval of its exact preview. The atomic API has no conditional read/write transaction with external editors, so races can still cause an uncertain readback. Lost creates are never automatically retried. Zero-traffic staging and release evidence are recorded separately when completed; a live validate-only acceptance check remains distinct from the read-only GAQL checks.
+
+## Live acceptance correction
+
+The first staged run validated the combined campaign pause/daily-budget and shared-list creation previews. A diagnostic Search campaign without targeting also validated. Google rejected location/language creates because their explicit temporary criterion IDs disagreed with Google's fixed constant IDs. Targeting creates now omit resource_name and retain only the parent reference and targeting data, matching Google's campaign-criteria samples. A regression backend enforces that contract and the full 206-test suite passes. The corrected revision is being staged for a repeat of the exact targeted Search and Vehicle Ads previews; no apply call is permitted.
