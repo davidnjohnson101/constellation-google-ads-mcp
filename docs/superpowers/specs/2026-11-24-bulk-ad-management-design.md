@@ -1,6 +1,6 @@
 # Expanded Google Ads writes
 
-Status: proposed design, awaiting the user's review before implementation.
+Status: approved by the user on November 24, 2026 for implementation in this chat.
 
 ## Intent and agreed scope
 

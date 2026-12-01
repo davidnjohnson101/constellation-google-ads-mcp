@@ -92,3 +92,27 @@ class NegativeToolMountingTest(unittest.TestCase):
             )
         )
         self.assertFalse(ToolsConfig().is_namespace_enabled("management"))
+
+    def test_bulk_plans_keep_worker_readonly_and_require_explicit_approval(
+        self,
+    ):
+        tools = self.mounted("ads_mcp/tools_config.yaml")
+        self.assertTrue(
+            tools["plans_preview_changes"]["annotations"]["readOnlyHint"]
+        )
+        apply = tools["plans_apply_approved_changes"]
+        self.assertFalse(apply["annotations"]["readOnlyHint"])
+        self.assertEqual(
+            set(apply["parameters"]["properties"]),
+            {"preview_token", "approved"},
+        )
+        self.assertFalse(
+            apply["parameters"]["properties"]["approved"]["default"]
+        )
+        self.assertFalse(
+            any(
+                n.startswith("plans_")
+                for n in self.mounted("ads_mcp/worker_tools_config.yaml")
+            )
+        )
+        self.assertFalse(ToolsConfig().is_namespace_enabled("plans"))

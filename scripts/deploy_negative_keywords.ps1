@@ -4,10 +4,12 @@ param(
     [string]$Service = 'google-ads-mcp',
     [string]$PreviewSecret = 'google-ads-negative-keyword-preview-key',
     [string]$CloudCli = 'gcloud',
-    [switch]$EnableManagement
+    [switch]$EnableManagement,
+    [switch]$EnableBulk
 )
 
 $ErrorActionPreference = 'Stop'
+if ($EnableBulk) { $EnableManagement = $true }
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $repoRoot
 . (Join-Path $PSScriptRoot 'release_settings.ps1')
@@ -65,15 +67,18 @@ $suffix = 'neg-' + [DateTime]::UtcNow.ToString('yyMMddHHmmss') + '-' + $commit.S
 $newRevision = "$Service-$suffix"
 $envUpdate = 'GOOGLE_ADS_MCP_ENABLE_NEGATIVE_KEYWORD_WRITES=true,GOOGLE_ADS_MCP_NEGATIVES_ALLOW_MCC_DESCENDANTS=true,GOOGLE_ADS_MCP_TOOLS_CONFIG=ads_mcp/tools_config.yaml'
 if ($EnableManagement) { $envUpdate += ',GOOGLE_ADS_MCP_ENABLE_MANAGEMENT_WRITES=true' }
+if ($EnableBulk) { $envUpdate += ',GOOGLE_ADS_MCP_ENABLE_BULK_WRITES=true' }
 Invoke-Cloud @('run', 'deploy', $Service, '--region', $Region, '--image', $image, '--revision-suffix', $suffix, '--no-traffic', '--tag=negatives-review', '--update-env-vars', $envUpdate, '--remove-env-vars=GOOGLE_ADS_MCP_NEGATIVES_ALLOWED_CUSTOMER_IDS', '--update-secrets', "GOOGLE_ADS_MCP_NEGATIVES_SIGNING_KEY=${PreviewSecret}:latest") | Out-Null
 
 $staged = (Invoke-Cloud @('run', 'services', 'describe', $Service, '--region', $Region, '--format=json')) | ConvertFrom-Json
 $stagedRevision = (Invoke-Cloud @('run', 'revisions', 'describe', $newRevision, '--region', $Region, '--format=json')) | ConvertFrom-Json
 $intendedEnvChanges = @('GOOGLE_ADS_MCP_ENABLE_NEGATIVE_KEYWORD_WRITES', 'GOOGLE_ADS_MCP_NEGATIVES_ALLOW_MCC_DESCENDANTS', 'GOOGLE_ADS_MCP_TOOLS_CONFIG', 'GOOGLE_ADS_MCP_NEGATIVES_ALLOWED_CUSTOMER_IDS', 'GOOGLE_ADS_MCP_NEGATIVES_SIGNING_KEY')
 if ($EnableManagement) { $intendedEnvChanges += 'GOOGLE_ADS_MCP_ENABLE_MANAGEMENT_WRITES' }
+if ($EnableBulk) { $intendedEnvChanges += 'GOOGLE_ADS_MCP_ENABLE_BULK_WRITES' }
 Assert-ReleaseSettings $revision.spec $stagedRevision.spec $intendedEnvChanges
 $stagedEnv = @($stagedRevision.spec.containers[0].env)
 if ($EnableManagement -and -not ($stagedEnv | Where-Object { $_.name -eq 'GOOGLE_ADS_MCP_ENABLE_MANAGEMENT_WRITES' -and $_.value -eq 'true' })) { throw 'Staged management enablement was not verified.' }
+if ($EnableBulk -and -not ($stagedEnv | Where-Object { $_.name -eq 'GOOGLE_ADS_MCP_ENABLE_BULK_WRITES' -and $_.value -eq 'true' })) { throw 'Staged bulk enablement was not verified.' }
 if (-not ($stagedEnv | Where-Object { $_.name -eq 'GOOGLE_ADS_MCP_NEGATIVES_SIGNING_KEY' -and $_.valueFrom.secretKeyRef.name -eq $PreviewSecret })) { throw 'Staged preview secret reference was not verified.' }
 $reviewUrl = ($staged.status.traffic | Where-Object { $_.tag -eq 'negatives-review' }).url
 Write-Output "Staged revision: $newRevision"

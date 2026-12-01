@@ -536,8 +536,8 @@ still race the final check; post-write verification reports mismatches honestly.
 Amounts are decimal strings in explicit account currency, with at most six
 decimal places. Average daily budgets are not hard daily spending caps. Shared
 budget edits affect every campaign referencing that budget. Total budgets,
-budget creation/assignment/sharing changes, shared negative list administration,
-campaign removal, bids, ads and arbitrary mutations are outside this release.
+reassignment/sharing of existing budgets, campaign removal and arbitrary
+mutations remain outside the supported operations.
 Keyword text or match edits use separately approved remove/add operations;
 removal cannot restore the original criterion ID.
 
@@ -555,6 +555,52 @@ deployed OAuth repair. Review the staged revision before traffic promotion, then
 use **Refresh tools** on the existing plugin's settings page. Keep its identity,
 connection and audience. Do not rebuild from the root Dockerfile until the
 separate deployed OAuth repair is reconciled into main.
+
+### Expanded typed change plans
+
+`plans_preview_changes(customer_id, changes)` validates a typed, itemized plan
+for one active client account. `plans_apply_approved_changes(preview_token,
+approved=true)` applies only that exact preview after explicit approval. The
+existing focused tools remain available and use the same account lock and
+single-use approval permits. The analysis worker exposes neither plan tool.
+
+| Family | Supported operations |
+| --- | --- |
+| Keywords and budgets | Positive/direct negative additions, positive status, explicit removal, campaign pause/enable and existing average daily budgets |
+| Ad groups and bidding | Paused Search group creation, rename/status, eligible manual CPC, CPA/ROAS overrides, explicit standard strategy switches and client-owned portfolio targets |
+| Ads and assets | Paused responsive search ads, complete text/URL/pinning edits, ad status, sitelink/callout creation and edits, replacement text assets and eligible asset links/unlinks |
+| Targeting/settings | Locations and exclusions, languages, complete schedules in account time zone, eligible device modifiers, names/dates, Search networks and geographic presence settings |
+| Shared negatives | Create/rename lists, add/remove keywords, attach/detach supported campaigns and explicit cleanup/removal |
+| Campaigns and PMax | Paused Search and PMax/Vehicle Ads campaigns, fresh nonshared daily budgets, PMax asset groups, complete creative/brand associations and explicit retail listing trees |
+
+Use the schema's discriminated `operation` values; raw Google payloads or field
+masks are never accepted. New resources have unique `alias` values and may be
+referenced as `@alias` within that plan. Every campaign, ad group, ad and asset
+group is created PAUSED. Enabling a new resource requires a later preview and
+approval. Image/logo/video assets and Merchant Center links must already exist;
+this release does not upload media or provision feeds/accounts.
+
+Plans allow at most 100 **generated Google Ads mutations**, including dependent
+budgets, links and listing-tree nodes. Google validates and applies the entire
+plan atomically (`partial_failure=false`), with no automatic retries. Preview
+fingerprints cover exact relevant state and all shared associations; itemized
+changes expose names, IDs and affected entities. Google Ads does not provide a
+conditional update across the read/validate/write interval, so external edits
+can still race. Per-resource readback reports mismatches or lost responses as
+uncertain. A lost create response must be investigated, never blindly retried.
+
+Campaign creation requires explicit currency, bidding, geographic/language
+scope and EU political-advertising declaration. Retail inventory must explicitly
+select `ALL` or `FILTERED`; empty filters never imply all inventory. Shared
+negative-list attachment to PMax is rejected. Strategy switches and dependent
+bid edits require separate previews so an apparently accepted bid is not ignored.
+
+Additional deployment gate: `GOOGLE_ADS_MCP_ENABLE_BULK_WRITES=true`. Stage using
+`scripts/deploy_negative_keywords.ps1 -EnableBulk` (also enables management).
+Keep host write confirmation enabled in every MCP client. The same deployed
+remote `/mcp` URL and Google OAuth can be configured in ChatGPT or a compatible
+Claude remote connector; each client authorizes separately and must enforce
+approval. No durable change history or recovery API is included.
 
 ## Contributing
 
