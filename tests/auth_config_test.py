@@ -158,14 +158,14 @@ class TestAuthConfig(unittest.TestCase):
         self.assertIn("client_storage", kwargs)
         self.assertIsInstance(kwargs["client_storage"], FernetEncryptionWrapper)
 
-    def test_service_jwt_requires_strong_secret(self):
-        """Service MCP authentication fails closed on a short secret."""
+    def test_retired_service_jwt_authentication_is_rejected(self):
+        """The removed worker cannot authenticate with its old shared key."""
         os.environ["GOOGLE_ADS_MCP_AUTH_MODE"] = "service_jwt"
-        os.environ["GOOGLE_ADS_MCP_SERVICE_JWT_SECRET"] = "too-short"
+        os.environ["GOOGLE_ADS_MCP_SERVICE_JWT_SECRET"] = "old-secret-" * 5
         import importlib
         import ads_mcp.coordinator as coord
 
-        with self.assertRaisesRegex(ValueError, "at least 32 characters"):
+        with self.assertRaisesRegex(ValueError, "google_oauth or none"):
             importlib.reload(coord)
 
 

@@ -1,7 +1,17 @@
-# Add only these tools to the verified production image, preserving the
+# Update the interactive server in the verified production image, preserving the
 # November OAuth repair, installed dependencies, and log redaction.
 ARG BASE_IMAGE=us-central1-docker.pkg.dev/durable-stack-502219-q0/cloud-run-source-deploy/google-ads-mcp@sha256:e0ec1ce5974f51241abef53415861265e69a1ded489ed272d755417fc388606b
 FROM ${BASE_IMAGE}
+COPY ads_mcp/config.py ads_mcp/coordinator.py ads_mcp/server.py ads_mcp/utils.py /app/ads_mcp/
+COPY ads_mcp/config.py ads_mcp/coordinator.py ads_mcp/server.py ads_mcp/utils.py /usr/local/lib/python3.11/site-packages/ads_mcp/
+# COPY does not delete files inherited from the serving image. Retire both
+# import locations and the worker command while keeping OAuth storage/redaction.
+RUN rm -f /app/ads_mcp/tools/recommendations.py /usr/local/lib/python3.11/site-packages/ads_mcp/tools/recommendations.py \
+    /app/ads_mcp/recommendation_worker.py /usr/local/lib/python3.11/site-packages/ads_mcp/recommendation_worker.py \
+    /app/ads_mcp/worker_tools_config.yaml /usr/local/lib/python3.11/site-packages/ads_mcp/worker_tools_config.yaml \
+    /app/ads_mcp/tools/__pycache__/recommendations.*.pyc /usr/local/lib/python3.11/site-packages/ads_mcp/tools/__pycache__/recommendations.*.pyc \
+    /app/ads_mcp/__pycache__/recommendation_worker.*.pyc /usr/local/lib/python3.11/site-packages/ads_mcp/__pycache__/recommendation_worker.*.pyc \
+    /usr/local/bin/google-ads-recommendation-worker
 COPY ads_mcp/tools/negatives.py /app/ads_mcp/tools/negatives.py
 COPY ads_mcp/tools/negatives.py /usr/local/lib/python3.11/site-packages/ads_mcp/tools/negatives.py
 COPY ads_mcp/tools/management.py /app/ads_mcp/tools/management.py
@@ -17,3 +27,4 @@ COPY ads_mcp/tools_config.yaml /usr/local/lib/python3.11/site-packages/ads_mcp/t
 RUN python -c "import asyncio, importlib.metadata; from ads_mcp.tools.negatives import negatives_mcp; names={tool.name for tool in asyncio.run(negatives_mcp.list_tools())}; assert names == {'preview_add_negative_keywords', 'apply_add_negative_keywords'}; print('Verified negative keyword tools with FastMCP', importlib.metadata.version('fastmcp'))"
 RUN python -c "import asyncio, redis; from ads_mcp.tools.management import management_mcp; names={t.name for t in asyncio.run(management_mcp.list_tools())}; assert names == {'preview_add_keywords', 'preview_set_keyword_status', 'preview_remove_keyword', 'preview_set_campaign_status', 'preview_set_daily_budget', 'apply_approved_change'}; print('Verified six management tools and Redis', redis.__version__)"
 RUN python -c "import asyncio; from ads_mcp.tools.plans import plans_mcp; tools={t.name:t for t in asyncio.run(plans_mcp.list_tools())}; assert set(tools)=={'preview_changes','apply_approved_changes'}; assert tools['preview_changes'].annotations.readOnlyHint; assert tools['apply_approved_changes'].parameters['properties']['approved']['default'] is False; print('Verified typed bulk plan tools')"
+RUN python -c "import asyncio, importlib.util, shutil; from ads_mcp.coordinator import mcp; tools=asyncio.run(mcp.list_tools()); assert len(tools)==13; assert not any(t.name.startswith('recommendations_') for t in tools); assert importlib.util.find_spec('ads_mcp.tools.recommendations') is None; assert importlib.util.find_spec('ads_mcp.recommendation_worker') is None; assert shutil.which('google-ads-recommendation-worker') is None; print('Verified 13 interactive Ads tools and removed portal/worker imports')"
