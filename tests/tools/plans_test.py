@@ -441,6 +441,32 @@ class PlansTest(unittest.TestCase):
             preview["preview_token"], approved=True
         )
 
+    def test_thirty_minute_preview_window_and_exact_expiry(self):
+        for apply_at in (2800, 2799):
+            with (
+                self.subTest(apply_at=apply_at),
+                patch(
+                    "ads_mcp.change_plans.engine.time.time", return_value=1000
+                ) as clock,
+            ):
+                preview = self.preview(
+                    {
+                        "operation": "campaign_status",
+                        "campaign_id": "10",
+                        "status": "PAUSED",
+                    }
+                )
+                self.assertEqual(preview["expires_at"], 2800)
+                clock.return_value = apply_at
+                if apply_at == 2800:
+                    with self.assertRaisesRegex(ToolError, "expired"):
+                        self.apply(preview)
+                    self.assertFalse(
+                        any(not c.validate_only for c in self.ads.calls)
+                    )
+                else:
+                    self.assertEqual(self.apply(preview)["status"], "applied")
+
     def test_atomic_preview_and_two_updates_verify_individually(self):
         result = self.preview(
             {

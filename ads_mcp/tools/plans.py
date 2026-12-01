@@ -16,7 +16,7 @@ def preview_changes(customer_id: str, changes: list[Change]) -> dict:
     Show all before/after values and affected shared resources, validate the
     entire plan, and obtain explicit approval. Up to 100 generated mutations.
     New resources use unique aliases referenced as @alias; creations are paused.
-    Approval expires in ten minutes and remains caller-bound. Never infer consent
+    Approval expires in 30 minutes and remains caller-bound. Never infer consent
     from an analysis or preview request. No durable history/recovery is retained.
     """
     return engine.preview(utils.get_googleads_client(), customer_id, changes)

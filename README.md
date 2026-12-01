@@ -427,7 +427,7 @@ An `approved=true` argument is the host's assertion of user approval, not an
 independent human authentication mechanism. Configure the host to ask for write
 tools and never infer approval from a request for analysis or a preview.
 
-Management previews expire after ten minutes and bind the current Google access
+Management previews expire after 30 minutes and bind the current Google access
 token, MCC, target, before-state and exact change. OAuth refresh can require a
 fresh preview. Apply rechecks access/state, validates with Google, then consumes
 an issued preview permit with atomic Redis `GETDEL` before the single live request.

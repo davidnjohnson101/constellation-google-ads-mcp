@@ -230,6 +230,28 @@ class ManagementTest(unittest.TestCase):
             p["preview_token"], approved=True, **kwargs
         )
 
+    def test_thirty_minute_preview_window_and_exact_expiry(self):
+        for apply_at in (2800, 2799):
+            with (
+                self.subTest(apply_at=apply_at),
+                patch(
+                    "ads_mcp.tools.management.time.time", return_value=1000
+                ) as clock,
+            ):
+                preview = self.m.preview_set_campaign_status(
+                    **BASE, status="PAUSED"
+                )
+                self.assertEqual(preview["expires_at"], 2800)
+                clock.return_value = apply_at
+                if apply_at == 2800:
+                    with self.assertRaisesRegex(ToolError, "expired"):
+                        self.apply(preview)
+                    self.assertFalse(
+                        any(not c.validate_only for c in self.ads.calls)
+                    )
+                else:
+                    self.assertEqual(self.apply(preview)["status"], "applied")
+
     def add(self, **kwargs):
         return self.m.preview_add_keywords(
             **(
@@ -466,7 +488,7 @@ class ManagementTest(unittest.TestCase):
             with self.real_guard(C) as held:
                 self.assertTrue(held.owned())
             lock.release.assert_called_once()
-            self.assertGreater(store.lock.call_args.kwargs["timeout"], 630)
+            self.assertEqual(store.lock.call_args.kwargs["timeout"], 720)
 
     def test_account_lock_renews_during_long_readback(self):
         import redis
@@ -487,6 +509,7 @@ class ManagementTest(unittest.TestCase):
                 factory.return_value.lock.call_args.kwargs["thread_local"]
             )
             lock.release.assert_called_once()
+            lock.extend.assert_called_with(720, replace_ttl=True)
 
     def test_overlapping_shared_budget_apply_is_blocked_before_second_write(
         self,
