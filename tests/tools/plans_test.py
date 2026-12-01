@@ -2088,3 +2088,49 @@ class PlansTest(unittest.TestCase):
             all(not criterion.resource_name for criterion in criteria)
         )
         self.assertEqual(self.apply(p)["status"], "applied")
+
+    def test_vehicle_creation_requires_explicit_feed_scope_and_supports_all_feeds(
+        self,
+    ):
+        change = self.creation(
+            operation="pmax_campaign_create",
+            vehicles=True,
+            merchant_id="999",
+            all_feeds=True,
+            brand_assets=self.brand(),
+            asset_groups=[
+                {
+                    "alias": "vehicles",
+                    "name": "Vehicles",
+                    "mode": "FEED_ONLY",
+                    "inventory": {"mode": "FILTERED", "condition": "NEW"},
+                }
+            ],
+        )
+        self.ads.put(
+            "product_link",
+            resource_name=f"customers/{C}/productLinks/70",
+            product_link_id=70,
+            type_="MERCHANT_CENTER",
+            merchant_center={"merchant_center_id": 999},
+        )
+        p = self.preview(change)
+        self.assertEqual(
+            p["items"][0]["feed_selection"],
+            {"merchant_id": "999", "all_feeds": True, "feed_label": None},
+        )
+        camp = next(
+            m.campaign_operation.create
+            for m in self.ads.calls[-1].mutate_operations
+            if m._pb.WhichOneof("operation") == "campaign_operation"
+        )
+        self.assertEqual(camp.shopping_setting.feed_label, "")
+        self.assertEqual(self.apply(p)["status"], "applied")
+        for invalid in (
+            change | {"all_feeds": False},
+            change | {"feed_label": "US"},
+            change | {"all_feeds": False, "feed_label": "lowercase"},
+        ):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ToolError):
+                    self.preview(invalid)

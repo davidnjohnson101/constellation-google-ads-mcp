@@ -2336,6 +2336,10 @@
                     "alias": {
                       "type": "string"
                     },
+                    "all_feeds": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "all_languages": {
                       "default": false,
                       "type": "boolean"

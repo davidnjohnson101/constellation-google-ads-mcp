@@ -591,8 +591,10 @@ uncertain. A lost create response must be investigated, never blindly retried.
 
 Campaign creation requires explicit currency, bidding, geographic/language
 scope and EU political-advertising declaration. Retail inventory must explicitly
-select `ALL` or `FILTERED`; empty filters never imply all inventory. Shared
-negative-list attachment to PMax is rejected. Strategy switches and dependent
+select `ALL` or `FILTERED`; empty filters never imply all inventory.
+For Merchant Center feed scope, supply either `feed_label` or explicit
+`all_feeds=true`; omitted scope is rejected. The preview displays this choice.
+Shared negative-list attachment to PMax is rejected. Strategy switches and dependent
 bid edits require separate previews so an apparently accepted bid is not ignored.
 
 Additional deployment gate: `GOOGLE_ADS_MCP_ENABLE_BULK_WRITES=true`. Stage using

@@ -1,5 +1,6 @@
 """Paused Search and PMax/Vehicle Ads creation; no account/feed provisioning."""
 
+import re
 from fastmcp.exceptions import ToolError
 from ads_mcp.change_plans import bidding, creative, targeting
 from ads_mcp.change_plans.core import FIELDS, amount_micros
@@ -33,6 +34,8 @@ def build(b, c):
             raise ToolError("Target constants must be distinct.")
     if not pmax and (
         c.get("merchant_id")
+        or c.get("feed_label")
+        or c["all_feeds"]
         or c["vehicles"]
         or c["brand_assets"]
         or c["asset_groups"]
@@ -99,12 +102,25 @@ def build(b, c):
                     "The Merchant Center account must already be linked to this Google Ads client."
                 )
             after["shopping_setting.merchant_id"] = int(merchant)
-            after["shopping_setting.feed_label"] = bidding.text(
-                c.get("feed_label"), 20
-            )
+            label = c.get("feed_label")
+            if bool(label) == c["all_feeds"]:
+                raise ToolError(
+                    "Specify a feed_label or explicit all_feeds=true, not both."
+                )
+            if label is not None:
+                if not re.fullmatch(r"[A-Z0-9_-]{1,20}", label):
+                    raise ToolError(
+                        "Feed labels require 1–20 uppercase letters, numbers, hyphens or underscores."
+                    )
+                after["shopping_setting.feed_label"] = label
+            b.current["feed_selection"] = {
+                "merchant_id": merchant,
+                "all_feeds": c["all_feeds"],
+                "feed_label": label,
+            }
             if c["vehicles"]:
                 after["listing_type"] = "VEHICLES"
-        elif c["vehicles"] or c.get("feed_label"):
+        elif c["vehicles"] or c.get("feed_label") or c["all_feeds"]:
             raise ToolError(
                 "Vehicle Ads/feed selection requires an existing linked Merchant Center account."
             )

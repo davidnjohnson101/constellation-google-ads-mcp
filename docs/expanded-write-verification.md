@@ -4,9 +4,9 @@ The approved design is implemented on the existing MCP service. Release promotio
 
 ## Verification
 
-- Full repository suite: 206 tests passed.
+- Full repository suite: 207 tests passed.
 - MCP protocol smoke tests: 2 passed, including the updated tool/schema snapshot.
-- Bulk behavior coverage: 57 tests using real Google Ads v25 protobufs with fake Ads and approval boundaries.
+- Bulk behavior coverage: 58 tests using real Google Ads v25 protobufs with fake Ads and approval boundaries.
 - Black: all 23 changed/new Python files clean; diff whitespace check clean.
 - Live read-only checks: all selected field sets for 21 resource kinds queried successfully in BMW of Morristown. These checked GAQL compatibility, not mutation acceptance.
 - Worker and fallback remain read only. Apply tools require a strict boolean approval defaulting to false. Negative additions now share the management permit and account lock.
@@ -34,6 +34,8 @@ Google contracts checked: [target overrides](https://developers.google.com/googl
 - Durable history/rollback remain excluded as requested. Permits, locks, logs and immediate readback remain necessary; callers retain results and investigate uncertainty manually.
 - Claude end-to-end OAuth remains a separate connection test. Standard remote MCP/OAuth is preserved, but metadata and protocol compatibility do not establish a successful Claude connection; client-specific issues may require follow-up.
 
+- Feed scope can explicitly select one label or all feeds. Google's API treats an omitted label as all Merchant Center feeds; requiring all_feeds=true preserves an explicit choice. The selected universe can include several feeds and is shown alongside the inventory filters for approval.
+
 ## Deferred minors
 
 - ROAS previews show the ratio, but omit the additional percentage display.
@@ -45,4 +47,6 @@ No live Google Ads mutation was performed. New entities that can serve ads start
 
 ## Live acceptance correction
 
-The first staged run validated the combined campaign pause/daily-budget and shared-list creation previews. A diagnostic Search campaign without targeting also validated. Google rejected location/language creates because their explicit temporary criterion IDs disagreed with Google's fixed constant IDs. Targeting creates now omit resource_name and retain only the parent reference and targeting data, matching Google's campaign-criteria samples. A regression backend enforces that contract and the full 206-test suite passes. The corrected revision is being staged for a repeat of the exact targeted Search and Vehicle Ads previews; no apply call is permitted.
+The first staged run validated the combined campaign pause/daily-budget and shared-list creation previews. Google rejected location/language creates because their explicit temporary criterion IDs disagreed with Google's fixed constant IDs. Targeting creates now omit resource_name and retain the parent and targeting data. A contract regression reproduced the failure; the corrected targeted Search campaign/ad-group creation preview validated against Google.
+
+The existing Vehicle Ads campaign uses an empty feed label, which Google documents as all available Merchant Center feeds. Creation now requires an explicit feed_label or all_feeds=true, rejects missing/conflicting scope, and displays the choice. This represents the existing configuration without inferring broader scope. See [Google's optional feed_label contract](https://developers.google.com/google-ads/api/performance-max/retail). The full 207-test suite and both protocol smoke tests pass. Final Vehicle Ads validation is being repeated on the updated zero-traffic candidate. No apply call is permitted.

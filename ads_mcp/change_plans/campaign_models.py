@@ -52,6 +52,7 @@ class CampaignCreate(Input):
     display_network: StrictBool = False
     merchant_id: str | None = None
     feed_label: str | None = None
+    all_feeds: StrictBool = False
     vehicles: StrictBool = False
     brand_assets: list[AssetBinding] = []
     asset_groups: list[NewAssetGroup] = []
