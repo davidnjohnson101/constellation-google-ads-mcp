@@ -1,4 +1,5 @@
 namespaces:
+  plans: false
   management: false
   negatives: false
   customers: false

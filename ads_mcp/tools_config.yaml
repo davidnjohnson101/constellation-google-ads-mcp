@@ -11,3 +11,4 @@ namespaces:
   # The tools also require explicit deployment enablement and account scope.
   negatives: true
   management: true
+  plans: true

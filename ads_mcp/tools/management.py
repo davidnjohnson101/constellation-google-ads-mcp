@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import os
+import threading
 import time
 import uuid
 from contextlib import contextmanager
@@ -20,6 +21,7 @@ from ads_mcp.tools import negatives as n
 
 management_mcp = FastMCP("management")
 Status = Literal["ENABLED", "PAUSED"]
+_LOCK_RENEW_SECONDS = 60
 _ACTIONS = {
     "add_keywords",
     "keyword_status",
@@ -101,6 +103,7 @@ def _guard(customer: str):
             f"constellation:ads-management:apply:{customer}",
             timeout=n._TTL + 120,
             blocking=False,
+            thread_local=False,
         )
         acquired = lock.acquire(blocking=False)
     except Exception as exc:
@@ -112,9 +115,33 @@ def _guard(customer: str):
         raise ToolError(
             "Another change is being applied in this account. Generate and approve a fresh preview after it finishes."
         )
+    stop = threading.Event()
+    lost = threading.Event()
+
+    def renew():
+        while not stop.wait(_LOCK_RENEW_SECONDS):
+            try:
+                if not lock.extend(n._TTL + 120, replace_ttl=True):
+                    lost.set()
+                    return
+            except Exception:
+                lost.set()
+                return
+
+    class Lease:
+        def owned(self):
+            try:
+                return not lost.is_set() and bool(lock.owned())
+            except Exception:
+                return False
+
+    renewer = threading.Thread(target=renew, daemon=True)
+    renewer.start()
     try:
-        yield lock
+        yield Lease()
     finally:
+        stop.set()
+        renewer.join(timeout=6)
         try:
             lock.release()
         except Exception:
@@ -408,8 +435,10 @@ def _apply_locked(client, payload: dict, manager: str, lock) -> dict:
         observed = state.snapshot(client, action, selected, change, manager)
     except Exception:
         pass
-    verified = observed is not None and state.satisfied(
-        before, observed, action, change
+    verified = (
+        observed is not None
+        and state.satisfied(before, observed, action, change)
+        and lock.owned()
     )
     count = len(change["additions"]) if action == "add_keywords" else 1
     returned = (

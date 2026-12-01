@@ -4,6 +4,7 @@ import importlib
 import asyncio
 import os
 import unittest
+import threading
 from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -463,9 +464,29 @@ class ManagementTest(unittest.TestCase):
                     self.fail("Contended guard entered")
             lock.acquire.return_value = True
             with self.real_guard(C) as held:
-                self.assertIs(held, lock)
+                self.assertTrue(held.owned())
             lock.release.assert_called_once()
             self.assertGreater(store.lock.call_args.kwargs["timeout"], 630)
+
+    def test_account_lock_renews_during_long_readback(self):
+        import redis
+
+        renewed = threading.Event()
+        with (
+            patch.object(redis.Redis, "from_url") as factory,
+            patch("ads_mcp.tools.management._LOCK_RENEW_SECONDS", 0.01),
+        ):
+            lock = factory.return_value.lock.return_value
+            lock.acquire.return_value = True
+            lock.owned.return_value = True
+            lock.extend.side_effect = lambda *a, **k: renewed.set() or True
+            with self.real_guard(C) as held:
+                self.assertTrue(renewed.wait(1))
+                self.assertTrue(held.owned())
+            self.assertFalse(
+                factory.return_value.lock.call_args.kwargs["thread_local"]
+            )
+            lock.release.assert_called_once()
 
     def test_overlapping_shared_budget_apply_is_blocked_before_second_write(
         self,

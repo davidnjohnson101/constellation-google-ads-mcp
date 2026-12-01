@@ -463,6 +463,2371 @@
       },
       "annotations": {
         "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Apply ONLY the exact displayed plan after explicit user approval.\nSet approved=true only after the host obtained that approval. This is a host\nassertion, not independent proof of a human click. Rechecks caller, expiry,\naccount, exact state and shared impact; consumes one approval and sends one\natomic request without retries. Reports each verified result or uncertainty.\nNever retry uncertain creates. A new attempt requires a fresh approved plan.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "default": false,
+            "type": "boolean"
+          },
+          "preview_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview_token"
+        ],
+        "type": "object"
+      },
+      "name": "plans_apply_approved_changes",
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "annotations": {
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Preview an itemized typed change plan for ONE account. No Ads writes.\nShow all before/after values and affected shared resources, validate the\nentire plan, and obtain explicit approval. Up to 100 generated mutations.\nNew resources use unique aliases referenced as @alias; creations are paused.\nApproval expires in ten minutes and remains caller-bound. Never infer consent\nfrom an analysis or preview request. No durable history/recovery is retained.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "campaign_status",
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "ENABLED",
+                        "PAUSED"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "status"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "currency_code": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "daily_budget",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "amount",
+                    "currency_code"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "keywords": {
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "Bare keyword text; match type is always explicit.",
+                        "properties": {
+                          "match_type": {
+                            "enum": [
+                              "EXACT",
+                              "PHRASE",
+                              "BROAD"
+                            ],
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "match_type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "negative": {
+                      "type": "boolean"
+                    },
+                    "operation": {
+                      "const": "keyword_add",
+                      "type": "string"
+                    },
+                    "status": {
+                      "default": "PAUSED",
+                      "enum": [
+                        "ENABLED",
+                        "PAUSED"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "keywords",
+                    "negative"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "criterion_id": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "keyword_status",
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "ENABLED",
+                        "PAUSED"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "ad_group_id",
+                    "criterion_id",
+                    "status"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "criterion_id": {
+                      "type": "string"
+                    },
+                    "negative": {
+                      "type": "boolean"
+                    },
+                    "operation": {
+                      "const": "keyword_remove",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "criterion_id",
+                    "negative"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "alias": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "cpc_bid": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "currency_code": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "ad_group_create",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "alias",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "clear_target_cpa": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "clear_target_roas": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "cpc_bid": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "currency_code": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "operation": {
+                      "const": "ad_group_update",
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "ENABLED",
+                            "PAUSED"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "target_cpa": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "target_roas": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "ad_group_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "cpc_bid": {
+                      "type": "string"
+                    },
+                    "criterion_id": {
+                      "type": "string"
+                    },
+                    "currency_code": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "keyword_bid",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "ad_group_id",
+                    "criterion_id",
+                    "cpc_bid",
+                    "currency_code"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "cpc_ceiling": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "currency_code": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "detach_portfolio": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "operation": {
+                      "const": "campaign_bidding",
+                      "type": "string"
+                    },
+                    "strategy": {
+                      "enum": [
+                        "MANUAL_CPC",
+                        "MAXIMIZE_CLICKS",
+                        "MAXIMIZE_CONVERSIONS",
+                        "MAXIMIZE_CONVERSION_VALUE",
+                        "TARGET_CPA",
+                        "TARGET_ROAS"
+                      ],
+                      "type": "string"
+                    },
+                    "target_cpa": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "target_roas": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "strategy"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bidding_strategy_id": {
+                      "type": "string"
+                    },
+                    "currency_code": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "operation": {
+                      "const": "portfolio_targets",
+                      "type": "string"
+                    },
+                    "target_cpa": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "target_roas": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "bidding_strategy_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "type": "string"
+                    },
+                    "alias": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "descriptions": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "pinned_field": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "HEADLINE_1",
+                                  "HEADLINE_2",
+                                  "HEADLINE_3",
+                                  "DESCRIPTION_1",
+                                  "DESCRIPTION_2"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "final_mobile_urls": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "final_urls": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "headlines": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "pinned_field": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "HEADLINE_1",
+                                  "HEADLINE_2",
+                                  "HEADLINE_3",
+                                  "DESCRIPTION_1",
+                                  "DESCRIPTION_2"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "operation": {
+                      "const": "rsa_create",
+                      "type": "string"
+                    },
+                    "path1": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "path2": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "ad_group_id",
+                    "alias",
+                    "headlines",
+                    "descriptions",
+                    "final_urls"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "type": "string"
+                    },
+                    "ad_id": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "descriptions": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "pinned_field": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "HEADLINE_1",
+                                      "HEADLINE_2",
+                                      "HEADLINE_3",
+                                      "DESCRIPTION_1",
+                                      "DESCRIPTION_2"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "text"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "final_mobile_urls": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "final_urls": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "headlines": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "pinned_field": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "HEADLINE_1",
+                                      "HEADLINE_2",
+                                      "HEADLINE_3",
+                                      "DESCRIPTION_1",
+                                      "DESCRIPTION_2"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "text"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "operation": {
+                      "const": "rsa_update",
+                      "type": "string"
+                    },
+                    "path1": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "path2": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "ad_group_id",
+                    "ad_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "type": "string"
+                    },
+                    "ad_id": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "ad_status",
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "ENABLED",
+                        "PAUSED"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "ad_group_id",
+                    "ad_id",
+                    "status"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "alias": {
+                      "type": "string"
+                    },
+                    "asset_type": {
+                      "enum": [
+                        "TEXT",
+                        "SITELINK",
+                        "CALLOUT"
+                      ],
+                      "type": "string"
+                    },
+                    "description1": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "description2": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "final_urls": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "link_text": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "operation": {
+                      "const": "asset_create",
+                      "type": "string"
+                    },
+                    "text": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "alias",
+                    "asset_type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "asset_id": {
+                      "type": "string"
+                    },
+                    "description1": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "description2": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "final_urls": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "link_text": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "operation": {
+                      "const": "asset_update",
+                      "type": "string"
+                    },
+                    "text": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "asset_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ad_group_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "asset_group_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "asset_id": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "field_type": {
+                      "enum": [
+                        "SITELINK",
+                        "CALLOUT",
+                        "HEADLINE",
+                        "LONG_HEADLINE",
+                        "DESCRIPTION",
+                        "BUSINESS_NAME",
+                        "LOGO",
+                        "LANDSCAPE_LOGO",
+                        "MARKETING_IMAGE",
+                        "SQUARE_MARKETING_IMAGE",
+                        "PORTRAIT_MARKETING_IMAGE",
+                        "YOUTUBE_VIDEO"
+                      ],
+                      "type": "string"
+                    },
+                    "level": {
+                      "enum": [
+                        "campaign",
+                        "ad_group",
+                        "asset_group"
+                      ],
+                      "type": "string"
+                    },
+                    "operation": {
+                      "enum": [
+                        "asset_link",
+                        "asset_unlink"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "level",
+                    "asset_id",
+                    "field_type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "alias": {
+                      "type": "string"
+                    },
+                    "assets": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asset_id": {
+                            "type": "string"
+                          },
+                          "field_type": {
+                            "enum": [
+                              "SITELINK",
+                              "CALLOUT",
+                              "HEADLINE",
+                              "LONG_HEADLINE",
+                              "DESCRIPTION",
+                              "BUSINESS_NAME",
+                              "LOGO",
+                              "LANDSCAPE_LOGO",
+                              "MARKETING_IMAGE",
+                              "SQUARE_MARKETING_IMAGE",
+                              "PORTRAIT_MARKETING_IMAGE",
+                              "YOUTUBE_VIDEO"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "asset_id",
+                          "field_type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "final_mobile_urls": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "final_urls": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "inventory": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "brand": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "default": null
+                            },
+                            "condition": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "NEW",
+                                    "USED",
+                                    "REFURBISHED"
+                                  ],
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "default": null
+                            },
+                            "custom_labels": {
+                              "default": [],
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "index": {
+                                    "enum": [
+                                      0,
+                                      1,
+                                      2,
+                                      3,
+                                      4
+                                    ],
+                                    "type": "integer"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "index",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "item_ids": {
+                              "default": [],
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "mode": {
+                              "enum": [
+                                "ALL",
+                                "FILTERED"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "mode"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "mode": {
+                      "enum": [
+                        "CUSTOM",
+                        "FEED_ONLY"
+                      ],
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "asset_group_create",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "alias",
+                    "name",
+                    "mode"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "asset_group_id": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "final_mobile_urls": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "final_urls": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "operation": {
+                      "const": "asset_group_update",
+                      "type": "string"
+                    },
+                    "status": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "ENABLED",
+                            "PAUSED"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "asset_group_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "asset_group_id": {
+                      "type": "string"
+                    },
+                    "assets": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asset_id": {
+                            "type": "string"
+                          },
+                          "field_type": {
+                            "enum": [
+                              "SITELINK",
+                              "CALLOUT",
+                              "HEADLINE",
+                              "LONG_HEADLINE",
+                              "DESCRIPTION",
+                              "BUSINESS_NAME",
+                              "LOGO",
+                              "LANDSCAPE_LOGO",
+                              "MARKETING_IMAGE",
+                              "SQUARE_MARKETING_IMAGE",
+                              "PORTRAIT_MARKETING_IMAGE",
+                              "YOUTUBE_VIDEO"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "asset_id",
+                          "field_type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "final_urls": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "mode": {
+                      "enum": [
+                        "CUSTOM",
+                        "FEED_ONLY"
+                      ],
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "asset_group_assets",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "asset_group_id",
+                    "mode",
+                    "assets"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "geo_target_id": {
+                      "type": "string"
+                    },
+                    "negative": {
+                      "type": "boolean"
+                    },
+                    "operation": {
+                      "const": "location_add",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "geo_target_id",
+                    "negative"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "language_id": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "language_add",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "language_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "allow_unrestricted": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "criterion_id": {
+                      "type": "string"
+                    },
+                    "criterion_type": {
+                      "enum": [
+                        "LOCATION",
+                        "LANGUAGE"
+                      ],
+                      "type": "string"
+                    },
+                    "negative": {
+                      "type": "boolean"
+                    },
+                    "operation": {
+                      "const": "target_remove",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "criterion_id",
+                    "criterion_type",
+                    "negative"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "all_hours": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "schedule_replace",
+                      "type": "string"
+                    },
+                    "slots": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "day": {
+                            "enum": [
+                              "MONDAY",
+                              "TUESDAY",
+                              "WEDNESDAY",
+                              "THURSDAY",
+                              "FRIDAY",
+                              "SATURDAY",
+                              "SUNDAY"
+                            ],
+                            "type": "string"
+                          },
+                          "end": {
+                            "type": "string"
+                          },
+                          "start": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "start",
+                          "end"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "slots"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "device": {
+                      "enum": [
+                        "DESKTOP",
+                        "MOBILE",
+                        "TABLET",
+                        "CONNECTED_TV"
+                      ],
+                      "type": "string"
+                    },
+                    "modifier": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "device_bid",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "device",
+                    "modifier"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "display_network": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "end_date": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "google_search": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "negative_geo_target": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "PRESENCE",
+                            "PRESENCE_OR_INTEREST"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "operation": {
+                      "const": "campaign_settings",
+                      "type": "string"
+                    },
+                    "positive_geo_target": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "PRESENCE",
+                            "PRESENCE_OR_INTEREST",
+                            "SEARCH_INTEREST"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "search_partners": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "start_date": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "alias": {
+                      "type": "string"
+                    },
+                    "keywords": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "Bare keyword text; match type is always explicit.",
+                        "properties": {
+                          "match_type": {
+                            "enum": [
+                              "EXACT",
+                              "PHRASE",
+                              "BROAD"
+                            ],
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "match_type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "negative_list_create",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "alias",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add_keywords": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "description": "Bare keyword text; match type is always explicit.",
+                        "properties": {
+                          "match_type": {
+                            "enum": [
+                              "EXACT",
+                              "PHRASE",
+                              "BROAD"
+                            ],
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "match_type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "operation": {
+                      "const": "negative_list_keywords",
+                      "type": "string"
+                    },
+                    "remove_criterion_ids": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "shared_set_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "shared_set_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "const": "negative_list_update",
+                      "type": "string"
+                    },
+                    "shared_set_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "shared_set_id",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "enum": [
+                        "negative_list_attach",
+                        "negative_list_detach"
+                      ],
+                      "type": "string"
+                    },
+                    "shared_set_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "shared_set_id",
+                    "campaign_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "operation": {
+                      "const": "negative_list_remove",
+                      "type": "string"
+                    },
+                    "shared_set_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "shared_set_id"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "alias": {
+                      "type": "string"
+                    },
+                    "all_feeds": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "all_languages": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "all_locations": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "asset_groups": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "alias": {
+                            "type": "string"
+                          },
+                          "assets": {
+                            "default": [],
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "asset_id": {
+                                  "type": "string"
+                                },
+                                "field_type": {
+                                  "enum": [
+                                    "SITELINK",
+                                    "CALLOUT",
+                                    "HEADLINE",
+                                    "LONG_HEADLINE",
+                                    "DESCRIPTION",
+                                    "BUSINESS_NAME",
+                                    "LOGO",
+                                    "LANDSCAPE_LOGO",
+                                    "MARKETING_IMAGE",
+                                    "SQUARE_MARKETING_IMAGE",
+                                    "PORTRAIT_MARKETING_IMAGE",
+                                    "YOUTUBE_VIDEO"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "asset_id",
+                                "field_type"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "final_mobile_urls": {
+                            "default": [],
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "final_urls": {
+                            "default": [],
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "inventory": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "brand": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "default": null
+                                  },
+                                  "condition": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "NEW",
+                                          "USED",
+                                          "REFURBISHED"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "default": null
+                                  },
+                                  "custom_labels": {
+                                    "default": [],
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "index": {
+                                          "enum": [
+                                            0,
+                                            1,
+                                            2,
+                                            3,
+                                            4
+                                          ],
+                                          "type": "integer"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "index",
+                                        "value"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_ids": {
+                                    "default": [],
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "mode": {
+                                    "enum": [
+                                      "ALL",
+                                      "FILTERED"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "mode"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "mode": {
+                            "enum": [
+                              "CUSTOM",
+                              "FEED_ONLY"
+                            ],
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "alias",
+                          "name",
+                          "mode"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "bidding": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "cpc_ceiling": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "strategy": {
+                          "enum": [
+                            "MANUAL_CPC",
+                            "MAXIMIZE_CLICKS",
+                            "MAXIMIZE_CONVERSIONS",
+                            "MAXIMIZE_CONVERSION_VALUE",
+                            "TARGET_CPA",
+                            "TARGET_ROAS"
+                          ],
+                          "type": "string"
+                        },
+                        "target_cpa": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "target_roas": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "required": [
+                        "strategy"
+                      ],
+                      "type": "object"
+                    },
+                    "brand_assets": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asset_id": {
+                            "type": "string"
+                          },
+                          "field_type": {
+                            "enum": [
+                              "SITELINK",
+                              "CALLOUT",
+                              "HEADLINE",
+                              "LONG_HEADLINE",
+                              "DESCRIPTION",
+                              "BUSINESS_NAME",
+                              "LOGO",
+                              "LANDSCAPE_LOGO",
+                              "MARKETING_IMAGE",
+                              "SQUARE_MARKETING_IMAGE",
+                              "PORTRAIT_MARKETING_IMAGE",
+                              "YOUTUBE_VIDEO"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "asset_id",
+                          "field_type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "currency_code": {
+                      "type": "string"
+                    },
+                    "daily_amount": {
+                      "type": "string"
+                    },
+                    "display_network": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "end_date": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "eu_political_ads": {
+                      "enum": [
+                        "DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING",
+                        "CONTAINS_EU_POLITICAL_ADVERTISING"
+                      ],
+                      "type": "string"
+                    },
+                    "feed_label": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "language_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "location_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "merchant_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "enum": [
+                        "search_campaign_create",
+                        "pmax_campaign_create"
+                      ],
+                      "type": "string"
+                    },
+                    "search_partners": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "start_date": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "vehicles": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "alias",
+                    "name",
+                    "daily_amount",
+                    "currency_code",
+                    "bidding",
+                    "location_ids",
+                    "language_ids",
+                    "eu_political_ads"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "asset_group_id": {
+                      "type": "string"
+                    },
+                    "campaign_id": {
+                      "type": "string"
+                    },
+                    "inventory": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "brand": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "condition": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "NEW",
+                                "USED",
+                                "REFURBISHED"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "custom_labels": {
+                          "default": [],
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "index": {
+                                "enum": [
+                                  0,
+                                  1,
+                                  2,
+                                  3,
+                                  4
+                                ],
+                                "type": "integer"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "index",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "item_ids": {
+                          "default": [],
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "mode": {
+                          "enum": [
+                            "ALL",
+                            "FILTERED"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mode"
+                      ],
+                      "type": "object"
+                    },
+                    "operation": {
+                      "const": "asset_group_inventory",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation",
+                    "campaign_id",
+                    "asset_group_id",
+                    "inventory"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "customer_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_id",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "name": "plans_preview_changes",
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      }
+    },
+    {
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true,
         "readOnlyHint": false

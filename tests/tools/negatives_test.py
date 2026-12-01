@@ -4,6 +4,7 @@ import importlib
 import os
 import unittest
 import weakref
+from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -12,6 +13,7 @@ from google.ads.googleads.client import GoogleAdsClient
 from google.auth.credentials import AnonymousCredentials
 
 ENV = {
+    "GOOGLE_ADS_MCP_STORAGE_REDIS_URL": "redis://test",
     "GOOGLE_ADS_MCP_AUTH_MODE": "google_oauth",
     "GOOGLE_ADS_MCP_ENABLE_NEGATIVE_KEYWORD_WRITES": "true",
     "GOOGLE_ADS_MCP_NEGATIVES_ALLOWED_CUSTOMER_IDS": "1234567890",
@@ -157,6 +159,34 @@ class NegativeKeywordsTest(unittest.TestCase):
             )
             mock.start()
             self.addCleanup(mock.stop)
+        self.permits = set()
+        self.lock_active = False
+
+        @contextmanager
+        def guard(customer):
+            self.lock_active = True
+            try:
+                yield SimpleNamespace(owned=lambda: True)
+            finally:
+                self.lock_active = False
+
+        def claim(key, expires):
+            if not self.lock_active or key not in self.permits:
+                raise ToolError(
+                    "Approval missing, consumed or outside the customer lock"
+                )
+            self.permits.remove(key)
+
+        for target, behavior in (
+            ("_permit", lambda key, expires: self.permits.add(key)),
+            ("_claim", claim),
+            ("_guard", guard),
+        ):
+            p = patch(
+                "ads_mcp.tools.management." + target, side_effect=behavior
+            )
+            p.start()
+            self.addCleanup(p.stop)
 
     def preview(self, **updates):
         return self.n.preview_add_negative_keywords(**(ARGS | updates))
@@ -270,13 +300,19 @@ class NegativeKeywordsTest(unittest.TestCase):
         preview = self.preview()
         self.apply(preview)
         writes_before = sum(not call.validate_only for call in self.ads.calls)
-        replay = self.apply(preview)
-        self.assertEqual(replay["status"], "already_present")
-        self.assertFalse(replay["google_ads_changes_made"])
+        with self.assertRaises(ToolError):
+            self.apply(preview)
         self.assertEqual(
             sum(not call.validate_only for call in self.ads.calls),
             writes_before,
         )
+
+    def test_negative_additions_use_the_shared_permit_and_account_lock(self):
+        preview = self.preview()
+        self.assertIn(preview["preview_id"], self.permits)
+        self.apply(preview)
+        self.assertNotIn(preview["preview_id"], self.permits)
+        self.assertFalse(self.lock_active)
 
     def test_preexisting_keyword_removed_after_preview_is_not_added(self):
         self.ads.existing[("free cars", "EXACT")] = "existing"

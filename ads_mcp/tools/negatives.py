@@ -384,6 +384,9 @@ def preview_add_negative_keywords(
         "target": target,
         "additions": additions,
     }
+    from ads_mcp.tools import management
+
+    management._permit(payload["preview_id"], payload["expires_at"])
     return {
         "status": "validated",
         "target": target,
@@ -442,6 +445,17 @@ def apply_add_negative_keywords(
     except Exception as exc:
         raise ToolError("Invalid preview. Generate a new preview.") from exc
     client = utils.get_googleads_client()
+    from ads_mcp.tools import management
+
+    with management._guard(customer) as lock:
+        return _apply_locked(client, payload, manager, lock)
+
+
+def _apply_locked(client, payload, manager, lock):
+    from ads_mcp.tools import management
+
+    target, additions = payload["target"], payload["additions"]
+    customer = target["customer_id"]
     live = _target(
         client, customer, target["campaign_id"], target["ad_group_id"], manager
     )
@@ -452,6 +466,11 @@ def apply_add_negative_keywords(
     existing = _existing(client, live)
     pending = [item for item in additions if _keyword_key(item) not in existing]
     if not pending:
+        if int(time.time()) >= payload["expires_at"]:
+            raise ToolError(
+                "The preview expired. Generate and approve a new preview."
+            )
+        management._claim(payload["preview_id"], payload["expires_at"])
         return {
             "status": "already_present",
             "target": live,
@@ -468,6 +487,13 @@ def apply_add_negative_keywords(
         raise ToolError(
             "Google Ads rejected revalidation. No changes were made by this call."
         ) from exc
+    if int(time.time()) >= payload["expires_at"]:
+        raise ToolError("The preview expired during validation. Preview again.")
+    management._claim(payload["preview_id"], payload["expires_at"])
+    if int(time.time()) >= payload["expires_at"] or not lock.owned():
+        raise ToolError(
+            "The preview expired or its account lock was lost. No live write was attempted."
+        )
     response = None
     mutation_error = False
     try:
@@ -476,9 +502,12 @@ def apply_add_negative_keywords(
         mutation_error = True
     try:
         observed = _existing(client, live)
-    except ToolError:
+    except Exception:
         observed = {}
-    verified = all(_keyword_key(item) in observed for item in additions)
+    lock_retained = lock.owned()
+    verified = lock_retained and all(
+        _keyword_key(item) in observed for item in additions
+    )
     returned = (
         {item.resource_name for item in response.results}
         if response is not None
