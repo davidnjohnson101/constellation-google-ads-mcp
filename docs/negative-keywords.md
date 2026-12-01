@@ -58,9 +58,8 @@ Both tools fail closed unless all gates hold:
 
 Every preview and apply queries the live MCC hierarchy and verifies an enabled,
 non-manager client under that MCC. Google enforces the signed-in user's Ads
-role; Standard or Admin is required for campaign edits. The analysis worker's
-configuration explicitly disables the negatives namespace, and runtime checks
-reject its credentials even if a configuration is changed accidentally.
+role; Standard or Admin is required for campaign edits. The retired analysis worker is no longer deployed. Runtime checks still reject
+service authentication or stale offline credentials for interactive writes.
 
 ## Release
 

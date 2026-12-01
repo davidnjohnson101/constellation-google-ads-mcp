@@ -19,113 +19,19 @@ to provide several
   by the user authenticating the call.
 - `preview_add_negative_keywords` and `apply_add_negative_keywords`: Preview,
   validate, explicitly approve, add, and verify direct campaign/ad-group
-  negative keywords. Disabled until deployment gates are configured; existing
-  workers remain read only. See [negative keyword writes](docs/negative-keywords.md).
-- `publish_recommendation`: Publishes a validated, evidence-backed proposal to
-  the Constellation Google Ads Recommendation Center. This action never writes
-  to Google Ads and never approves or executes a recommendation.
-- `sync_customer_catalog`: Reads enabled non-manager descendants of the login
-  MCC and synchronizes them to the Recommendation Center without enrolling any
-  account.
-- `get_due_enrollments`: Returns a bounded portal-managed queue of accounts due
-  for recommendation analysis.
-- `record_enrollment_run`: Records an idempotent scheduler outcome and advances
-  the enrolled account's next eligible run time. It never modifies Google Ads.
+  negative keywords. Disabled until deployment gates are configured;
+  unattended write execution is unsupported. See [negative keyword writes](docs/negative-keywords.md).
+- `management_preview_*` and `management_apply_approved_change`: Manage
+  keywords, campaign status, and daily budgets through a fresh preview and
+  explicit approval.
+- `plans_preview_changes` and `plans_apply_approved_changes`: Preview and
+  explicitly approve typed plans for campaign creation, bidding, targeting,
+  ads/assets, shared negative lists, and related supported operations.
 
-### Recommendation Center publishing
-
-The Constellation fork adds portal-only recommendation and enrollment actions.
-They are disabled by missing configuration. Configure these Cloud Run
-environment variables:
-
-- `RECOMMENDATION_CENTER_URL`: Fixed HTTPS origin for the Recommendation Center.
-- `RECOMMENDATION_CENTER_INGESTION_KEY`: Secret used by the Center to authenticate ingestion.
-- `RECOMMENDATION_CENTER_SIWC_BYPASS_TOKEN`: Secret used by server-to-server requests to pass the Sites sign-in gate.
-- `GOOGLE_ADS_LOGIN_CUSTOMER_ID`: Manager customer id used as the trust anchor for recommendation publishing. A requested customer must be an enabled, non-manager account directly or indirectly beneath this MCC.
-- `RECOMMENDATION_CENTER_ALLOWED_CUSTOMER_IDS` (optional): Comma-separated customer ids that further restrict publishing to a pilot subset of the MCC hierarchy. Leave unset to authorize all verified client accounts beneath the MCC.
-
-Each publication keeps its submitted recommendation id for retry compatibility
-and can also include a stable semantic identity: rule, affected resources,
-observed condition, and proposed target state. The Recommendation Center uses
-that identity to return one canonical recommendation across analysis runs,
-refresh an unresolved item, reopen a later regression, or suppress a lifecycle
-duplicate. A successful ingestion confirms `published: true`, both submitted
-and canonical ids, an explicit publication outcome, and
-`google_ads_changes_made: false`. Only
-`counts_as_new_recommendation: true` contributes to
-`record_enrollment_run.recommendation_count`; refreshed and suppressed items do
-not create another review card.
-
-Completed enrollment runs also report the most recent complete account-local
-date and evidence notes for all ten required review areas: conversion tracking,
-budget and pacing, bidding, delivery, campaign structure, ads and assets,
-targeting and traffic quality, search terms, landing-page signals, and recent
-changes. Failed or ambiguous responses are never reported as published or
-recorded.
-
-### BMW-only API worker
-
-The Constellation fork includes a bounded OpenAI Responses API canary runner.
-It is deliberately separate from the interactive ChatGPT OAuth service and is
-intended to run as a Cloud Run Job with `Dockerfile.worker`. The runner exposes
-only the following remote MCP tools to the model:
-
-- due-enrollment queue lookup;
-- Google Ads metadata and read-only search;
-- deterministic customer-level scorecard collection and publication;
-- recommendation publication; and
-- enrollment-run recording.
-
-No Google Ads mutation tool is mounted or allowed. The worker fails unless the
-due account is BMW of Morristown (`4357201747`), records exactly ten review
-areas, validates portal confirmations from the actual MCP calls, and uses
-`counts_as_new_recommendation` rather than publication acceptance when
-recording the recommendation count. The scorecard collector owns the six fixed
-date windows and their aggregation server-side; the model cannot supply or
-rename period keys, or publish a free-form scorecard payload.
-
-Date-segmented performance searches explicitly exclude
-`metrics.conversion_last_conversion_date`, which Google Ads does not support
-with `segments.date`. When conversion recency is material, the worker must use
-a separate compatible search without `segments.date`. The worker audits the
-actual MCP search arguments before accepting a completed run.
-
-The BMW canary also uses the Recommendation Center's controlled VDP rule
-identity verbatim. Until another recommendation type receives an approved
-catalog contract, the worker records other observations in coverage notes but
-does not submit model-invented semantic keys to the portal.
-
-Deploy the service-MCP and worker as separate Cloud Run workloads from the
-same source. The service-MCP uses `GOOGLE_ADS_MCP_AUTH_MODE=service_jwt` and
-`ads_mcp/worker_tools_config.yaml`; the worker signs a short-lived HS256 JWT
-for every Responses API request. Both workloads receive the shared signing
-secret from Secret Manager. Configure:
-
-- `OPENAI_API_KEY` on the worker only;
-- `GOOGLE_ADS_MCP_SERVICE_URL` on the worker, including the `/mcp` path;
-- `GOOGLE_ADS_MCP_SERVICE_JWT_SECRET` on both workloads;
-- `GOOGLE_ADS_MCP_TOOLS_CONFIG=ads_mcp/worker_tools_config.yaml` on the
-  service-MCP;
-- `GOOGLE_ADS_MCP_ALLOWED_CUSTOMER_IDS=4357201747` and
-  `RECOMMENDATION_CENTER_ALLOWED_CUSTOMER_IDS=4357201747` on the service-MCP;
-- optional matching `GOOGLE_ADS_MCP_SERVICE_JWT_ISSUER` and
-  `GOOGLE_ADS_MCP_SERVICE_JWT_AUDIENCE` values;
-- `GOOGLE_ADS_SERVICE_REFRESH_TOKEN`,
-  `GOOGLE_ADS_SERVICE_OAUTH_CLIENT_ID`, and
-  `GOOGLE_ADS_SERVICE_OAUTH_CLIENT_SECRET` on the service-MCP only; and
-- the existing Google Ads developer token, MCC login customer, portal URL,
-  ingestion key, and Sites bypass token on the service-MCP.
-
-Use a dedicated Google OAuth client for these three offline credentials; do
-not reuse the interactive ChatGPT connector's OAuth client. The deployment
-script stores the dedicated client id, client secret, and refresh token as
-three independent Secret Manager secrets and never prints their values.
-
-The offline Google credentials are used only by the isolated service-MCP. The
-interactive `google-ads-mcp` deployment continues to use its existing Google
-OAuth proxy. Do not attach a Cloud Scheduler trigger until a manual BMW run
-passes the scorecard, semantic-deduplication, ten-area coverage, and exact-once
-run-recording gates.
+The private Recommendation Center and its unattended analysis worker have been
+retired. Account analysis and recommendations remain available directly in
+ChatGPT or Claude through the Google Ads reporting tools. Applying a supported
+change always requires a fresh preview and explicit approval in that chat.
 
 ### Configuring and Namespacing Tools
 

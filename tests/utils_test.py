@@ -16,6 +16,7 @@
 
 import os
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 from google.ads.googleads.v24.enums.types.campaign_status import (
     CampaignStatusEnum,
@@ -103,33 +104,23 @@ class TestUtils(unittest.TestCase):
 
         mock_popen.assert_called_once_with(["mock_cmd"], stdin=subprocess.PIPE)
 
-    def test_service_credentials_use_offline_refresh_token(self):
-        """The worker service never treats its MCP JWT as a Google token."""
-        with patch.dict(
-            os.environ,
-            {
-                "GOOGLE_ADS_SERVICE_REFRESH_TOKEN": "refresh-token",
-                "GOOGLE_ADS_SERVICE_OAUTH_CLIENT_ID": "client-id",
-                "GOOGLE_ADS_SERVICE_OAUTH_CLIENT_SECRET": "client-secret",
-            },
-            clear=False,
+    def test_interactive_token_wins_over_retired_worker_credentials(self):
+        """Stale worker settings cannot replace the signed-in user's identity."""
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "GOOGLE_ADS_SERVICE_REFRESH_TOKEN": "refresh-token",
+                    "GOOGLE_ADS_SERVICE_OAUTH_CLIENT_ID": "client-id",
+                    "GOOGLE_ADS_SERVICE_OAUTH_CLIENT_SECRET": "client-secret",
+                },
+                clear=False,
+            ),
+            patch(
+                "fastmcp.server.dependencies.get_access_token",
+                return_value=SimpleNamespace(token="interactive-user-token"),
+            ),
         ):
             credentials = utils._create_credentials()
-        self.assertEqual(credentials.refresh_token, "refresh-token")
-        self.assertEqual(credentials.client_id, "client-id")
-        self.assertEqual(
-            credentials.token_uri, "https://oauth2.googleapis.com/token"
-        )
-
-    def test_partial_service_credentials_fail_closed(self):
-        with patch.dict(
-            os.environ,
-            {
-                "GOOGLE_ADS_SERVICE_REFRESH_TOKEN": "refresh-token",
-                "GOOGLE_ADS_SERVICE_OAUTH_CLIENT_ID": "",
-                "GOOGLE_ADS_SERVICE_OAUTH_CLIENT_SECRET": "",
-            },
-            clear=False,
-        ):
-            with self.assertRaisesRegex(ValueError, "configured together"):
-                utils._create_credentials()
+        self.assertEqual(credentials.token, "interactive-user-token")
+        self.assertIsNone(credentials.refresh_token)

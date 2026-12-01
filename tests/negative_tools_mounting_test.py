@@ -1,4 +1,4 @@
-"""Tool discovery must distinguish interactive and read-only worker surfaces."""
+"""Interactive tool discovery and explicit write-approval contracts."""
 
 import json
 import os
@@ -32,6 +32,27 @@ class NegativeToolMountingTest(unittest.TestCase):
         )
         return json.loads(result.stdout)
 
+    def test_interactive_catalog_keeps_ads_tools_without_portal_tools(self):
+        tools = self.mounted("ads_mcp/tools_config.yaml")
+        self.assertEqual(
+            set(tools),
+            {
+                "customers_list_accessible_customers",
+                "search_search",
+                "metadata_get_resource_metadata",
+                "negatives_preview_add_negative_keywords",
+                "negatives_apply_add_negative_keywords",
+                "management_preview_add_keywords",
+                "management_preview_set_keyword_status",
+                "management_preview_remove_keyword",
+                "management_preview_set_campaign_status",
+                "management_preview_set_daily_budget",
+                "management_apply_approved_change",
+                "plans_preview_changes",
+                "plans_apply_approved_changes",
+            },
+        )
+
     def test_interactive_exposes_explicit_preview_and_write_annotations(
         self,
     ):
@@ -52,11 +73,7 @@ class NegativeToolMountingTest(unittest.TestCase):
         self.assertEqual(set(keyword["required"]), {"text", "match_type"})
         self.assertFalse(keyword["additionalProperties"])
 
-    def test_worker_and_fallback_never_expose_negative_keyword_writes(
-        self,
-    ):
-        tools = self.mounted("ads_mcp/worker_tools_config.yaml")
-        self.assertFalse(any(name.startswith("negatives_") for name in tools))
+    def test_fallback_never_exposes_negative_keyword_writes(self):
         self.assertFalse(ToolsConfig().is_namespace_enabled("negatives"))
 
     def test_management_catalog_has_only_previews_and_approved_apply(self):
@@ -85,15 +102,9 @@ class NegativeToolMountingTest(unittest.TestCase):
         )
         for name in names - {"management_apply_approved_change"}:
             self.assertTrue(tools[name]["annotations"]["readOnlyHint"])
-        self.assertFalse(
-            any(
-                name.startswith("management_")
-                for name in self.mounted("ads_mcp/worker_tools_config.yaml")
-            )
-        )
         self.assertFalse(ToolsConfig().is_namespace_enabled("management"))
 
-    def test_bulk_plans_keep_worker_readonly_and_require_explicit_approval(
+    def test_bulk_plans_require_explicit_approval(
         self,
     ):
         tools = self.mounted("ads_mcp/tools_config.yaml")
@@ -108,11 +119,5 @@ class NegativeToolMountingTest(unittest.TestCase):
         )
         self.assertFalse(
             apply["parameters"]["properties"]["approved"]["default"]
-        )
-        self.assertFalse(
-            any(
-                n.startswith("plans_")
-                for n in self.mounted("ads_mcp/worker_tools_config.yaml")
-            )
         )
         self.assertFalse(ToolsConfig().is_namespace_enabled("plans"))
