@@ -21,7 +21,7 @@ from ads_mcp import utils
 
 negatives_mcp = FastMCP("negatives")
 _DOMAIN = b"constellation-negative-keywords-v1:"
-_TTL = 600
+_TTL = 1800
 
 
 class NegativeKeyword(BaseModel):
@@ -344,7 +344,7 @@ def preview_add_negative_keywords(
     Supports Search ad groups and Search, Shopping, or Performance Max campaigns.
     Read and show the exact account, campaign, optional ad group, text and match
     types. Skip duplicate inputs and existing direct negatives. Validate pending
-    additions with Google without writing. Return a ten-minute caller-bound
+    additions with Google without writing. Return a 30-minute caller-bound
     preview bound to the current Google access token. OAuth refresh can require
     a new preview. Show the user its additions and destination and obtain explicit
     approval before calling apply_add_negative_keywords. Shared/account-level

@@ -196,6 +196,26 @@ class NegativeKeywordsTest(unittest.TestCase):
             preview_token=preview["preview_token"], approved=True
         )
 
+    def test_thirty_minute_preview_window_and_exact_expiry(self):
+        for apply_at in (2800, 2799):
+            with (
+                self.subTest(apply_at=apply_at),
+                patch(
+                    "ads_mcp.tools.negatives.time.time", return_value=1000
+                ) as clock,
+            ):
+                preview = self.preview()
+                self.assertEqual(preview["expires_at"], 2800)
+                clock.return_value = apply_at
+                if apply_at == 2800:
+                    with self.assertRaisesRegex(ToolError, "expired"):
+                        self.apply(preview)
+                    self.assertFalse(
+                        any(not c.validate_only for c in self.ads.calls)
+                    )
+                else:
+                    self.assertEqual(self.apply(preview)["status"], "applied")
+
     def test_stream_retains_service_until_all_batches_are_consumed(self):
         class EphemeralService:
             def search_stream(self, **kwargs):
@@ -333,7 +353,7 @@ class NegativeKeywordsTest(unittest.TestCase):
     def test_expired_and_tampered_previews_never_write(self):
         with patch("ads_mcp.tools.negatives.time.time", return_value=1000):
             preview = self.preview()
-        with patch("ads_mcp.tools.negatives.time.time", return_value=1601):
+        with patch("ads_mcp.tools.negatives.time.time", return_value=2800):
             with self.assertRaises(ToolError):
                 self.apply(preview)
         preview = self.preview()

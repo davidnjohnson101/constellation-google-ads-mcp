@@ -4,7 +4,7 @@ Two interactive MCP tools add direct negative keywords:
 
 - `negatives_preview_add_negative_keywords`: read the destination and existing
   direct negatives, skip duplicates, validate proposed creates with Google,
-  and return the exact additions plus a signed ten-minute preview.
+  and return the exact additions plus a signed 30-minute preview.
 - `negatives_apply_add_negative_keywords`: apply the signed additions after
   explicit user approval, recheck access and destination, and read them back.
 

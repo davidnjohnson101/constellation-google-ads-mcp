@@ -336,7 +336,7 @@ def apply_approved_change(
 ) -> dict:
     """Apply ONLY a displayed management preview after explicit user approval.
     approved=true asserts the host obtained that specific approval; it is not
-    independent proof of a human click. Same caller, ten-minute expiry, unchanged
+    independent proof of a human click. Same caller, 30-minute expiry, unchanged
     live state, revalidation and durable single-use consumption are mandatory.
     No automatic write retry. Report uncertainty and obtain a fresh preview before
     any further attempt. Existing negative-add previews use their own apply tool.

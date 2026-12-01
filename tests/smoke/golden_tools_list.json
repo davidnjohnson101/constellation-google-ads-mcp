@@ -45,7 +45,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Apply ONLY a displayed management preview after explicit user approval.\napproved=true asserts the host obtained that specific approval; it is not\nindependent proof of a human click. Same caller, ten-minute expiry, unchanged\nlive state, revalidation and durable single-use consumption are mandatory.\nNo automatic write retry. Report uncertainty and obtain a fresh preview before\nany further attempt. Existing negative-add previews use their own apply tool.",
+      "description": "Apply ONLY a displayed management preview after explicit user approval.\napproved=true asserts the host obtained that specific approval; it is not\nindependent proof of a human click. Same caller, 30-minute expiry, unchanged\nlive state, revalidation and durable single-use consumption are mandatory.\nNo automatic write retry. Report uncertainty and obtain a fresh preview before\nany further attempt. Existing negative-add previews use their own apply tool.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -395,7 +395,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Preview direct campaign or ad-group negative keyword additions.\n\nSupports Search ad groups and Search, Shopping, or Performance Max campaigns.\nRead and show the exact account, campaign, optional ad group, text and match\ntypes. Skip duplicate inputs and existing direct negatives. Validate pending\nadditions with Google without writing. Return a ten-minute caller-bound\npreview bound to the current Google access token. OAuth refresh can require\na new preview. Show the user its additions and destination and obtain explicit\napproval before calling apply_add_negative_keywords. Shared/account-level\nnegative lists are not changed or exhaustively checked by this tool.",
+      "description": "Preview direct campaign or ad-group negative keyword additions.\n\nSupports Search ad groups and Search, Shopping, or Performance Max campaigns.\nRead and show the exact account, campaign, optional ad group, text and match\ntypes. Skip duplicate inputs and existing direct negatives. Validate pending\nadditions with Google without writing. Return a 30-minute caller-bound\npreview bound to the current Google access token. OAuth refresh can require\na new preview. Show the user its additions and destination and obtain explicit\napproval before calling apply_add_negative_keywords. Shared/account-level\nnegative lists are not changed or exhaustively checked by this tool.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -500,7 +500,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Preview an itemized typed change plan for ONE account. No Ads writes.\nShow all before/after values and affected shared resources, validate the\nentire plan, and obtain explicit approval. Up to 100 generated mutations.\nNew resources use unique aliases referenced as @alias; creations are paused.\nApproval expires in ten minutes and remains caller-bound. Never infer consent\nfrom an analysis or preview request. No durable history/recovery is retained.",
+      "description": "Preview an itemized typed change plan for ONE account. No Ads writes.\nShow all before/after values and affected shared resources, validate the\nentire plan, and obtain explicit approval. Up to 100 generated mutations.\nNew resources use unique aliases referenced as @alias; creations are paused.\nApproval expires in 30 minutes and remains caller-bound. Never infer consent\nfrom an analysis or preview request. No durable history/recovery is retained.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
