@@ -488,7 +488,7 @@ class ManagementTest(unittest.TestCase):
             with self.real_guard(C) as held:
                 self.assertTrue(held.owned())
             lock.release.assert_called_once()
-            self.assertGreater(store.lock.call_args.kwargs["timeout"], 630)
+            self.assertEqual(store.lock.call_args.kwargs["timeout"], 720)
 
     def test_account_lock_renews_during_long_readback(self):
         import redis
@@ -509,6 +509,7 @@ class ManagementTest(unittest.TestCase):
                 factory.return_value.lock.call_args.kwargs["thread_local"]
             )
             lock.release.assert_called_once()
+            lock.extend.assert_called_with(720, replace_ttl=True)
 
     def test_overlapping_shared_budget_apply_is_blocked_before_second_write(
         self,

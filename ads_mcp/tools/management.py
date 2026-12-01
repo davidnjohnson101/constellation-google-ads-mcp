@@ -22,6 +22,8 @@ from ads_mcp.tools import negatives as n
 management_mcp = FastMCP("management")
 Status = Literal["ENABLED", "PAUSED"]
 _LOCK_RENEW_SECONDS = 60
+# Apply leases start when execution begins; approval review time is separate.
+_LOCK_TTL_SECONDS = 720
 _ACTIONS = {
     "add_keywords",
     "keyword_status",
@@ -101,7 +103,7 @@ def _guard(customer: str):
         store = _store()
         lock = store.lock(
             f"constellation:ads-management:apply:{customer}",
-            timeout=n._TTL + 120,
+            timeout=_LOCK_TTL_SECONDS,
             blocking=False,
             thread_local=False,
         )
@@ -121,7 +123,7 @@ def _guard(customer: str):
     def renew():
         while not stop.wait(_LOCK_RENEW_SECONDS):
             try:
-                if not lock.extend(n._TTL + 120, replace_ttl=True):
+                if not lock.extend(_LOCK_TTL_SECONDS, replace_ttl=True):
                     lost.set()
                     return
             except Exception:
