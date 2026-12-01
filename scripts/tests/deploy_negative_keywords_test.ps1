@@ -49,13 +49,15 @@ function global:Test-NegativesCloud {
                         foreach ($key in ($arg -split '=', 2)[1].Split(',')) { $fixtureEnv.Remove($key) }
                     }
                 }
-                $updates = $args[[array]::IndexOf($args, '--update-env-vars') + 1]
-                foreach ($pair in $updates.Split(',')) {
+                $updateIndex = [array]::IndexOf($args, '--update-env-vars')
+                $updates = if ($updateIndex -ge 0) { $args[$updateIndex + 1].Split(',') } else { @() }
+                foreach ($pair in $updates) {
                     $key, $value = $pair -split '=', 2
                     $fixtureEnv[$key] = @{ name = $key; value = $value }
                 }
-                $secretUpdates = $args[[array]::IndexOf($args, '--update-secrets') + 1]
-                foreach ($pair in $secretUpdates.Split(',')) {
+                $secretUpdateIndex = [array]::IndexOf($args, '--update-secrets')
+                $secretUpdates = if ($secretUpdateIndex -ge 0) { $args[$secretUpdateIndex + 1].Split(',') } else { @() }
+                foreach ($pair in $secretUpdates) {
                     $key, $value = $pair -split '=', 2
                     $secretName, $version = $value -split ':', 2
                     $fixtureEnv[$key] = @{ name = $key; valueFrom = @{ secretKeyRef = @{ name = $secretName; key = $version } } }
@@ -80,6 +82,25 @@ try {
     if ($builds.Count -ne 1 -or -not (($builds[0] -join ' ') -match '_BASE_IMAGE=.+@sha256:1{64}')) { throw 'The build must extend the exact serving image.' }
     if ($global:NegativeDeployFixture.ServiceReads -ne 2) { throw 'Expected post-deployment readback.' }
     'Deployment behavior test passed.'
+
+    $global:NegativeDeployFixture.BaseSpec.containers[0].env += @(
+        @{ name = 'GOOGLE_ADS_MCP_NEGATIVES_ALLOWED_CUSTOMER_IDS'; value = '4357201747' },
+        @{ name = 'GOOGLE_ADS_MCP_NEGATIVES_ALLOW_MCC_DESCENDANTS'; value = 'false' },
+        @{ name = 'GOOGLE_ADS_MCP_ENABLE_NEGATIVE_KEYWORD_WRITES'; value = 'false' },
+        @{ name = 'GOOGLE_ADS_MCP_NEGATIVES_SIGNING_KEY'; valueFrom = @{ secretKeyRef = @{ name = 'existing-preview-key'; key = '4' } } }
+    )
+    $global:NegativeDeployFixture.Calls.Clear()
+    $global:NegativeDeployFixture.StagedSpec = $null
+    & (Join-Path (Split-Path -Parent $PSScriptRoot) 'deploy_negative_keywords.ps1') -CloudCli Test-NegativesCloud -RetireRecommendationCenter | Out-Null
+    $preserved = @('GOOGLE_ADS_MCP_NEGATIVES_ALLOWED_CUSTOMER_IDS', 'GOOGLE_ADS_MCP_NEGATIVES_ALLOW_MCC_DESCENDANTS', 'GOOGLE_ADS_MCP_ENABLE_NEGATIVE_KEYWORD_WRITES', 'GOOGLE_ADS_MCP_NEGATIVES_SIGNING_KEY')
+    foreach ($name in $preserved) {
+        $before = $global:NegativeDeployFixture.BaseSpec.containers[0].env | Where-Object { $_.name -eq $name } | ConvertTo-Json -Depth 10 -Compress
+        $after = $global:NegativeDeployFixture.StagedSpec.containers[0].env | Where-Object { $_.name -eq $name } | ConvertTo-Json -Depth 10 -Compress
+        if ($before -cne $after) { throw "Retirement changed existing write scope or signing configuration: $name" }
+    }
+    if ($global:NegativeDeployFixture.Calls | Where-Object { $_[0] -eq 'secrets' }) { throw 'Retirement must not create secrets or change secret IAM.' }
+    if ($global:NegativeDeployFixture.StagedSpec.containers[0].env | Where-Object { $_.name -in $retiredNames }) { throw 'Retirement left portal references configured.' }
+    'Retirement scope-preservation test passed.'
 }
 finally {
     Remove-Item Function:\git -ErrorAction SilentlyContinue

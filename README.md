@@ -19,8 +19,8 @@ to provide several
   by the user authenticating the call.
 - `preview_add_negative_keywords` and `apply_add_negative_keywords`: Preview,
   validate, explicitly approve, add, and verify direct campaign/ad-group
-  negative keywords. Disabled until deployment gates are configured; existing
-  no unattended write execution is supported. See [negative keyword writes](docs/negative-keywords.md).
+  negative keywords. Disabled until deployment gates are configured;
+  unattended write execution is unsupported. See [negative keyword writes](docs/negative-keywords.md).
 - `management_preview_*` and `management_apply_approved_change`: Manage
   keywords, campaign status, and daily budgets through a fresh preview and
   explicit approval.
